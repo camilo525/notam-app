@@ -1,4 +1,5 @@
 import re
+import time
 from datetime import datetime, timezone
 import requests
 import streamlit as st
@@ -61,13 +62,43 @@ def obtener_aeropuertos_clickup(token: str, list_id: str) -> list:
     return sorted(list(aeropuertos))
 
 
+def extraer_lista_features(payload) -> list:
+    """Extrae de forma segura la lista de NOTAMs sin importar la envoltura JSON de NMS."""
+    if isinstance(payload, list):
+        return [x for x in payload if isinstance(x, dict)]
+    if not isinstance(payload, dict):
+        return []
+
+    # Envoltura estándar NMS v1: {"status": "Success", "data": {"geojson": [...]}}
+    data_node = payload.get("data")
+    if isinstance(data_node, dict):
+        for key in ("geojson", "features", "items", "notams"):
+            if isinstance(data_node.get(key), list):
+                return [x for x in data_node[key] if isinstance(x, dict)]
+    elif isinstance(data_node, list):
+        return [x for x in data_node if isinstance(x, dict)]
+
+    for key in ("features", "items", "geojson", "notams"):
+        if isinstance(payload.get(key), list):
+            return [x for x in payload[key] if isinstance(x, dict)]
+
+    return []
+
+
 def extraer_datos_notam_nms(item: dict) -> dict:
     """Extrae texto, ID y fechas desde GeoJSON/AIXM o respuesta plana de NMS."""
-    props = item.get("properties", {})
-    core = props.get("coreNOTAMData", {}).get("notam", {}) if "coreNOTAMData" in props else item
+    props = item.get("properties") if isinstance(item.get("properties"), dict) else {}
+    core_wrapper = props.get("coreNOTAMData") if isinstance(props.get("coreNOTAMData"), dict) else {}
+    core = core_wrapper.get("notam") if isinstance(core_wrapper.get("notam"), dict) else (props or item)
 
-    notam_id = core.get("id") or core.get("number") or props.get("id") or "N/A"
-    texto = core.get("text") or core.get("icaoMessage") or core.get("traditionalMessage") or ""
+    notam_id = core.get("id") or core.get("number") or item.get("id") or "N/A"
+    texto = (
+        core.get("text")
+        or core.get("icaoMessage")
+        or core.get("traditionalMessage")
+        or core.get("plainText")
+        or str(core)
+    )
     inicio = core.get("effectiveStart") or core.get("issueDate") or "N/A"
     fin = core.get("effectiveEnd") or "PERM"
     return {"id": notam_id, "texto": texto, "inicio": inicio, "fin": fin}
@@ -82,29 +113,35 @@ def buscar_notams_nms(aeropuertos: list, bearer_token: str) -> tuple:
     resultados = []
     errores = []
 
-    for icao in aeropuertos:
+    for idx, icao in enumerate(aeropuertos):
+        # Respeta el límite de 1 petición por segundo (Spike Arrest) de la FAA
+        if idx > 0:
+            time.sleep(1.2)
+
         try:
-            # Prueba los nombres de parámetro soportados por FAA NMS v1
-            resp = None
-            for param_key in ("location", "icaoDesignator", "affectedFIR"):
-                r = requests.get(
+            resp = requests.get(
+                FAA_NOTAM_ENDPOINT,
+                params={"location": icao},
+                headers=headers,
+                timeout=20,
+            )
+
+            # Si hay Spike Arrest residual, espera 1.5 s y reintenta una vez
+            if resp.status_code == 429:
+                time.sleep(1.5)
+                resp = requests.get(
                     FAA_NOTAM_ENDPOINT,
-                    params={param_key: icao},
+                    params={"location": icao},
                     headers=headers,
                     timeout=20,
                 )
-                resp = r
-                if r.status_code == 200:
-                    break
-                if "Unable to identify query parameters" not in r.text:
-                    break
 
             if resp.status_code != 200:
                 errores.append(f"{icao}: Error HTTP {resp.status_code} ({resp.text[:160]})")
                 continue
 
-            data = resp.json()
-            items = data.get("data") or data.get("items") or data.get("features") or []
+            raw_json = resp.json()
+            items = extraer_lista_features(raw_json)
 
             for item in items:
                 parsed = extraer_datos_notam_nms(item)
@@ -166,7 +203,7 @@ if st.button("2. Generar Reporte en Pantalla", type="primary"):
             with st.spinner("Solicitando token OAuth2 a la FAA..."):
                 token_faa = obtener_token_oauth2_faa(FAA_CLIENT_ID, FAA_CLIENT_SECRET)
 
-            with st.spinner("Consultando NOTAMs en FAA NMS..."):
+            with st.spinner("Consultando NOTAMs en FAA NMS (1 aeropuerto/seg)..."):
                 notams, errores = buscar_notams_nms(aeropuertos, token_faa)
 
             for err in errores:
