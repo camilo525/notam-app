@@ -227,7 +227,7 @@ if st.button("2. Generar Reporte en Pantalla", type="primary"):
 
             for n in visibles:
                 if n["marcado"]:
-                    st.error(f"ALERTA CLSD RWY — **{n['aeropuerto']}** | NOTAM `{n['id']}` ({n['inicio']} → {n['fin']})")
+                    st.error(f"ALERT CLSD RWY — **{n['aeropuerto']}** | NOTAM `{n['id']}` ({n['inicio']} → {n['fin']})")
                 else:
                     st.markdown(f"**{n['aeropuerto']}** | NOTAM `{n['id']}` ({n['inicio']} → {n['fin']})")
                 st.code(n["texto"], language=None)
