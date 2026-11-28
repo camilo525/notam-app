@@ -193,8 +193,8 @@ with col2:
 
 solo_marcados = st.checkbox("Mostrar solo NOTAM marcados con CLSD RWY", value=False)
 
-if st.button("2. Generar Reporte en Pantalla", type="primary"):
-    aeropuertos = list(dict.fromkeys([a.strip().upper() for a in entrada_aeropuertos.split(",") if a.strip()]))
+if st.button("2. Run report", type="primary"):
+    airports = list(dict.fromkeys([a.strip().upper() for a in entrada_aeropuertos.split(",") if a.strip()]))
     if not aeropuertos:
         st.warning("Escribe al menos un código de aeropuerto (ej. KAPF).")
     elif not FAA_CLIENT_ID or not FAA_CLIENT_SECRET:
