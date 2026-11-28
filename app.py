@@ -161,7 +161,7 @@ def buscar_notams_nms(aeropuertos: list, bearer_token: str) -> tuple:
 
 
 # --- INTERFAZ EN PANTALLA ---
-st.title("Reporte NOTAM FAA (NMS OAuth2) // ClickUp")
+st.title("Report NOTAM FAA (NMS OAuth2) // ClickUp")
 st.caption("Autentica vía OAuth2 en el sistema NMS de la FAA y resalta los NOTAM con **CLSD RWY**.")
 
 if "texto_aeropuertos" not in st.session_state:
