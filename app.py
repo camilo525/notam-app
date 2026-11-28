@@ -7,8 +7,8 @@ st.set_page_config(page_title="Reporte NOTAM FAA (NMS) y ClickUp", layout="wide"
 
 FAA_CLIENT_ID = st.secrets.get("FAA_CLIENT_ID", "")
 FAA_CLIENT_SECRET = st.secrets.get("FAA_CLIENT_SECRET", "")
-FAA_TOKEN_ENDPOINT = st.secrets.get("FAA_AUTH_URL", "https://api.cgifederal-aim.com/v1/auth/token")
-FAA_NOTAM_ENDPOINT = st.secrets.get("FAA_NOTAM_URL", "https://api.cgifederal-aim.com/nmsapi/v1/notams")
+FAA_TOKEN_ENDPOINT = st.secrets.get("FAA_AUTH_URL", "https://api-staging.cgifederal-aim.com/v1/auth/token")
+FAA_NOTAM_ENDPOINT = st.secrets.get("FAA_NOTAM_URL", "https://api-staging.cgifederal-aim.com/nmsapi/v1/notams")
 
 CLICKUP_TOKEN = st.secrets.get("CLICKUP_API_TOKEN", "")
 CLICKUP_LIST_ID = st.secrets.get("CLICKUP_LIST_ID", "")
@@ -62,7 +62,7 @@ def obtener_aeropuertos_clickup(token: str, list_id: str) -> list:
 
 
 def extraer_datos_notam_nms(item: dict) -> dict:
-    """Extrae texto, ID y fechas tanto si NMS responde en formato GeoJSON como plano."""
+    """Extrae texto, ID y fechas desde GeoJSON/AIXM o respuesta plana de NMS."""
     props = item.get("properties", {})
     core = props.get("coreNOTAMData", {}).get("notam", {}) if "coreNOTAMData" in props else item
 
@@ -84,14 +84,23 @@ def buscar_notams_nms(aeropuertos: list, bearer_token: str) -> tuple:
 
     for icao in aeropuertos:
         try:
-            resp = requests.get(
-                FAA_NOTAM_ENDPOINT,
-                params={"icaoLocation": icao, "pageSize": 100},
-                headers=headers,
-                timeout=20,
-            )
+            # Prueba los nombres de parámetro soportados por FAA NMS v1
+            resp = None
+            for param_key in ("location", "icaoDesignator", "affectedFIR"):
+                r = requests.get(
+                    FAA_NOTAM_ENDPOINT,
+                    params={param_key: icao},
+                    headers=headers,
+                    timeout=20,
+                )
+                resp = r
+                if r.status_code == 200:
+                    break
+                if "Unable to identify query parameters" not in r.text:
+                    break
+
             if resp.status_code != 200:
-                errores.append(f"{icao}: Error HTTP {resp.status_code} ({resp.text[:140]})")
+                errores.append(f"{icao}: Error HTTP {resp.status_code} ({resp.text[:160]})")
                 continue
 
             data = resp.json()
