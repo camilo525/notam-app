@@ -176,7 +176,7 @@ with col1:
 with col2:
     st.write("")
     st.write("")
-    if st.button("1. Traer aeropuertos de ClickUp", use_container_width=True):
+    if st.button("1. Import all airports from ClickUp", use_container_width=True):
         if not CLICKUP_TOKEN or not CLICKUP_LIST_ID:
             st.error("Falta configurar CLICKUP_API_TOKEN y CLICKUP_LIST_ID en Secrets de Streamlit.")
         else:
