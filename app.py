@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import requests
 import streamlit as st
 
-st.set_page_config(page_title="Reporte NOTAM FAA (NMS) y ClickUp", layout="wide")
+st.set_page_config(page_title="Report NOTAM FAA (NMS) y ClickUp", layout="wide")
 
 FAA_CLIENT_ID = st.secrets.get("FAA_CLIENT_ID", "")
 FAA_CLIENT_SECRET = st.secrets.get("FAA_CLIENT_SECRET", "")
