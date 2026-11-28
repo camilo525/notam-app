@@ -5,13 +5,8 @@ import streamlit as st
 
 st.set_page_config(page_title="Reporte NOTAM FAA (NMS) y ClickUp", layout="wide")
 
-# Endpoints del nuevo sistema FAA NMS (NOTAM Management System)
-FAA_AUTH_URL = "https://api-staging.cgifederal-aim.com/v1/auth/token"  # Cambia a producción si tus llaves son prod
-FAA_NMS_BASE_URL = "https://api-staging.cgifederal-aim.com/nmsapi/v1/notams"
-
 FAA_CLIENT_ID = st.secrets.get("FAA_CLIENT_ID", "")
 FAA_CLIENT_SECRET = st.secrets.get("FAA_CLIENT_SECRET", "")
-# Permite sobreescribir las URLs desde Secrets si usas entorno de Producción
 FAA_TOKEN_ENDPOINT = st.secrets.get("FAA_AUTH_URL", "https://api.cgifederal-aim.com/v1/auth/token")
 FAA_NOTAM_ENDPOINT = st.secrets.get("FAA_NOTAM_URL", "https://api.cgifederal-aim.com/nmsapi/v1/notams")
 
@@ -99,7 +94,6 @@ def buscar_notams_nms(aeropuertos: list, bearer_token: str) -> tuple:
                 continue
 
             data = resp.json()
-            # NMS devuelve lista en 'data', 'items' o 'features' (GeoJSON)
             items = data.get("data") or data.get("items") or data.get("features") or []
 
             for item in items:
@@ -192,7 +186,3 @@ if st.button("2. Generar Reporte en Pantalla", type="primary"):
 
         except Exception as e:
             st.error(str(e))
-Paso 2: Verificar tus URLs en Secrets de Streamlit
-En el portal NMS de la FAA (nms.aim.faa.gov o api.cgifederal-aim.com), te entregan dos entornos distintos: Staging (pruebas) y Producción. El código anterior apunta por defecto a Producción ([https://api.cgifederal-aim.com/](https://api.cgifederal-aim.com/)...).
-
-Si tus llaves son del entorno Staging (pruebas) de NMS, abre ⋮ -> Settings -> Secrets en Streamlit y añade las dos líneas de URL así:
