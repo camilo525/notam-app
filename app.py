@@ -77,6 +77,7 @@ def buscar_notams_nms(aeropuertos: list, bearer_token: str) -> tuple:
     headers = {
         "Authorization": f"Bearer {bearer_token}",
         "Accept": "application/json",
+        "nmsResponseFormat": "GEOJSON",
     }
     resultados = []
     errores = []
