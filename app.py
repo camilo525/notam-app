@@ -161,6 +161,7 @@ def buscar_notams_nms(aeropuertos: list, bearer_token: str) -> tuple:
 
 
 # --- INTERFAZ EN PANTALLA ---
+st.image("https://thrust-aviation.com/wp-content/uploads/2024/02/Logo-White-500-2-e1710003051285.png.webp", width=220)
 st.title("Report NOTAM FAA (NMS OAuth2) // ClickUp")
 st.caption("Autentica vía OAuth2 en el sistema NMS de la FAA y resalta los NOTAM con **CLSD RWY**.")
 
